@@ -1,0 +1,32 @@
+# Maintainer: cli-creator <https://github.com/cli-creator/mc-cli-launcher>
+pkgname=mc-cli-launcher
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="Minimalist terminal interactive Minecraft launcher written in pure Rust"
+arch=('x86_64')
+url="https://github.com/cli-creator/mc-cli-launcher"
+license=('MIT')
+depends=('gcc-libs' 'glibc')
+makedepends=('cargo')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+  cd "$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd "$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  cargo build --frozen --release --bin mc-cli-launcher
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  install -Dm755 "target/release/mc-cli-launcher" "$pkgdir/usr/bin/mc-cli-launcher"
+  install -Dm644 "packaging/linux/mc-cli-launcher.desktop" "$pkgdir/usr/share/applications/mc-cli-launcher.desktop"
+  install -Dm644 "LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

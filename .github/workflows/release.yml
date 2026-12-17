@@ -9,49 +9,152 @@ permissions:
   contents: write
 
 jobs:
-  build:
-    strategy:
-      matrix:
-        include:
-          - os: windows-latest
-            target: x86_64-pc-windows-msvc
-            bin_name: mc-cli-launcher.exe
-            asset_name: mc-cli-launcher-windows-x86_64.exe
-          - os: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-            bin_name: mc-cli-launcher
-            asset_name: mc-cli-launcher-linux-x86_64
-          - os: macos-latest
-            target: aarch64-apple-darwin
-            bin_name: mc-cli-launcher
-            asset_name: mc-cli-launcher-macos-arm64
-
-    runs-on: ${{ matrix.os }}
+  build-windows:
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
+          targets: x86_64-pc-windows-msvc
 
-      - name: Build release
-        run: cargo build --release --target ${{ matrix.target }}
+      - name: Build Windows launcher and custom setup installer
+        run: cargo build --release --target x86_64-pc-windows-msvc --bins
 
-      - name: Prepare binary artifact
+      - name: Prepare Windows artifacts
         shell: bash
         run: |
           mkdir -p dist
-          cp "target/${{ matrix.target }}/release/${{ matrix.bin_name }}" "dist/${{ matrix.asset_name }}"
+          cp target/x86_64-pc-windows-msvc/release/mc-cli-launcher.exe dist/mc-cli-launcher-windows-x86_64.exe
+          cp target/x86_64-pc-windows-msvc/release/mc-cli-launcher-setup.exe dist/mc-cli-launcher-setup-windows-x86_64.exe
 
-      - name: Upload build artifact
+      - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.asset_name }}
-          path: dist/${{ matrix.asset_name }}
+          name: windows-artifacts
+          path: dist/*
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+
+      - name: Build Linux launcher binary
+        run: cargo build --release --target x86_64-unknown-linux-gnu --bin mc-cli-launcher
+
+      - name: Generate icon and prepare dist
+        run: |
+          mkdir -p dist
+          cp target/x86_64-unknown-linux-gnu/release/mc-cli-launcher dist/mc-cli-launcher-linux-x86_64
+          chmod +x dist/mc-cli-launcher-linux-x86_64
+
+          python3 - <<'PY'
+          import struct, zlib
+
+          w, h = 256, 256
+          rows = []
+          for y in range(h):
+              row = bytearray([0])
+              for x in range(w):
+                  # Dark background #09090b, cyan border #22d3ee, subtle terminal prompt glyph
+                  border = x < 10 or x >= w - 10 or y < 10 or y >= h - 10
+                  chevron = (60 <= x <= 125 and 68 <= y <= 188) and (
+                      abs((y - 128) - (x - 60)) <= 10 and x <= 120 or
+                      abs((128 - y) - (x - 60)) <= 10 and x <= 120
+                  )
+                  underscore = (132 <= x <= 196 and 166 <= y <= 184)
+                  if border or chevron or underscore:
+                      row.extend((34, 211, 238, 255))
+                  else:
+                      row.extend((9, 9, 11, 255))
+              rows.append(bytes(row))
+          raw = b"".join(rows)
+
+          def chunk(tag, data):
+              return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
+
+          ihdr = struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)
+          png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
+          with open("dist/mc-cli-launcher.png", "wb") as f:
+              f.write(png)
+          PY
+
+      - name: Build Linux AppImage
+        run: |
+          mkdir -p AppDir/usr/bin AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/256x256/apps
+          cp dist/mc-cli-launcher-linux-x86_64 AppDir/usr/bin/mc-cli-launcher
+          chmod +x AppDir/usr/bin/mc-cli-launcher
+          cp packaging/linux/mc-cli-launcher.desktop AppDir/mc-cli-launcher.desktop
+          cp packaging/linux/mc-cli-launcher.desktop AppDir/usr/share/applications/mc-cli-launcher.desktop
+          cp dist/mc-cli-launcher.png AppDir/mc-cli-launcher.png
+          cp dist/mc-cli-launcher.png AppDir/usr/share/icons/hicolor/256x256/apps/mc-cli-launcher.png
+
+          cat <<'EOF' > AppDir/AppRun
+          #!/bin/sh
+          HERE="$(dirname "$(readlink -f "$0")")"
+          exec "$HERE/usr/bin/mc-cli-launcher" "$@"
+          EOF
+          chmod +x AppDir/AppRun
+
+          curl -fsSL -o appimagetool-x86_64.AppImage "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          chmod +x appimagetool-x86_64.AppImage
+          ARCH=x86_64 ./appimagetool-x86_64.AppImage --appimage-extract-and-run AppDir dist/mc-cli-launcher-linux-x86_64.AppImage
+          chmod +x dist/mc-cli-launcher-linux-x86_64.AppImage
+
+      - name: Build Arch Linux package (.pkg.tar.zst)
+        run: |
+          PKGVER="${GITHUB_REF_NAME#v}"
+          mkdir -p archbuild
+          cp dist/mc-cli-launcher-linux-x86_64 archbuild/mc-cli-launcher
+          cp dist/mc-cli-launcher.png archbuild/mc-cli-launcher.png
+          cp packaging/linux/mc-cli-launcher.desktop archbuild/mc-cli-launcher.desktop
+          cp LICENSE archbuild/LICENSE
+
+          cat <<EOF > archbuild/PKGBUILD
+          pkgname=mc-cli-launcher
+          pkgver=${PKGVER}
+          pkgrel=1
+          pkgdesc="Minimalist terminal interactive Minecraft launcher written in pure Rust"
+          arch=('x86_64')
+          url="https://github.com/cli-creator/mc-cli-launcher"
+          license=('MIT')
+          depends=('gcc-libs' 'glibc')
+          options=('!debug')
+          source=('mc-cli-launcher' 'mc-cli-launcher.desktop' 'mc-cli-launcher.png' 'LICENSE')
+          sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+          package() {
+            install -Dm755 "\$srcdir/mc-cli-launcher" "\$pkgdir/usr/bin/mc-cli-launcher"
+            install -Dm644 "\$srcdir/mc-cli-launcher.desktop" "\$pkgdir/usr/share/applications/mc-cli-launcher.desktop"
+            install -Dm644 "\$srcdir/mc-cli-launcher.png" "\$pkgdir/usr/share/icons/hicolor/256x256/apps/mc-cli-launcher.png"
+            install -Dm644 "\$srcdir/LICENSE" "\$pkgdir/usr/share/licenses/\$pkgname/LICENSE"
+          }
+          EOF
+
+          docker run --rm -v "$PWD:/work" -w /work/archbuild archlinux:latest bash -c "
+            set -euo pipefail
+            pacman -Sy --noconfirm binutils fakeroot
+            useradd -m builder
+            chown -R builder:builder /work/archbuild
+            su builder -c 'cd /work/archbuild && makepkg -f --nodeps --skipinteg'
+            cp /work/archbuild/*.pkg.tar.zst /work/dist/
+          "
+          rm -f dist/mc-cli-launcher.png
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-artifacts
+          path: dist/*
 
   release:
-    needs: build
+    needs: [build-windows, build-linux]
     runs-on: ubuntu-latest
     steps:
       - name: Download artifacts
@@ -59,6 +162,9 @@ jobs:
         with:
           path: artifacts
           merge-multiple: true
+
+      - name: List release artifacts
+        run: ls -lh artifacts/
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2

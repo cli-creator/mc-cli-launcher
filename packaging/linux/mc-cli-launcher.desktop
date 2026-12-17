@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=mc-cli-launcher
+Comment=Terminal interactive Minecraft launcher in pure Rust
+Exec=mc-cli-launcher
+Icon=mc-cli-launcher
+Terminal=true
+Categories=Game;Utility;
+Keywords=Minecraft;Launcher;Terminal;Rust;

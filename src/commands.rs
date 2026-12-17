@@ -1002,9 +1002,16 @@ async fn cmd_update(state: &mut AppState) -> Result<(), String> {
     let target_asset = release.assets.iter().find(|a| {
         let lower = a.name.to_ascii_lowercase();
         if cfg!(target_os = "windows") {
-            lower.ends_with(".exe") && (lower.contains("windows") || lower.contains("win"))
+            lower.ends_with(".exe")
+                && (lower.contains("windows") || lower.contains("win"))
+                && !lower.contains("setup")
+                && !lower.contains("installer")
         } else if cfg!(target_os = "linux") {
-            lower.contains("linux") && !lower.ends_with(".sha256")
+            lower.contains("linux")
+                && !lower.ends_with(".sha256")
+                && !lower.ends_with(".appimage")
+                && !lower.ends_with(".pkg.tar.zst")
+                && !lower.ends_with(".tar.gz")
         } else {
             lower.contains("macos") || lower.contains("darwin")
         }

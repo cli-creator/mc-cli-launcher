@@ -50,8 +50,22 @@
 
 ## Установка и сборка
 
-### Готовые сборки
-Скачайте бинарник под вашу ОС со страницы [Releases](https://github.com/cli-creator/mc-cli-launcher/releases).
+Официальный сайт: **https://cli-creator.github.io/mc-cli-launcher/**
+
+### Готовые сборки ([Releases](https://github.com/cli-creator/mc-cli-launcher/releases))
+
+- **Windows x64 (Установщик)**: скачайте `mc-cli-launcher-setup-windows-x86_64.exe` — кастомный загрузчик установит лаунчер, добавит `mc-cli-launcher` в `PATH` и создаст ярлык.
+- **Windows x64 (Portable)**: `mc-cli-launcher-windows-x86_64.exe`.
+- **Linux x64 (AppImage)**:
+  ```bash
+  chmod +x mc-cli-launcher-linux-x86_64.AppImage
+  ./mc-cli-launcher-linux-x86_64.AppImage
+  ```
+- **Arch Linux (`.pkg.tar.zst` / `PKGBUILD`)**:
+  ```bash
+  sudo pacman -U mc-cli-launcher-0.2.0-1-x86_64.pkg.tar.zst
+  ```
+  Или сборка из исходников через [packaging/arch/PKGBUILD](packaging/arch/PKGBUILD) (`makepkg -si`).
 
 ### Сборка из исходников
 

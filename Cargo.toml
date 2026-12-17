@@ -1,10 +1,18 @@
 [package]
 name = "mc-cli-launcher"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 description = "Terminal interactive Minecraft launcher in pure Rust"
 license = "MIT"
 repository = "https://github.com/cli-creator/mc-cli-launcher"
+
+[[bin]]
+name = "mc-cli-launcher"
+path = "src/main.rs"
+
+[[bin]]
+name = "mc-cli-launcher-setup"
+path = "src/bin/installer.rs"
 
 [dependencies]
 crossterm = "0.28"

@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+:root {
+  --accent: #22d3ee;
+  --accent-soft: rgba(34, 211, 238, 0.12);
+  --accent-glow: rgba(34, 211, 238, 0.18);
+  --accent-border: rgba(34, 211, 238, 0.45);
+  --accent-fg: #09090b;
+}
+
+.feature-card {
+  background-color: #111113;
+  border: 1px solid #27272a;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.feature-card:hover {
+  border-color: var(--accent-border);
+  box-shadow: 0 0 28px -8px var(--accent-glow);
+  transform: translateY(-2px);
+}

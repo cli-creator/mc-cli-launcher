@@ -5,3 +5,6 @@
 *.new
 .DS_Store
 Thumbs.db
+website/node_modules
+website/.next
+website/out
