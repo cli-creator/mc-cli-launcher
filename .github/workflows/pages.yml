@@ -2,10 +2,8 @@ name: Deploy Website to GitHub Pages
 
 on:
   push:
-    branches: [ main ]
-    paths:
-      - 'website/**'
-      - '.github/workflows/pages.yml'
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -14,15 +12,12 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: "pages"
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: website
     steps:
       - uses: actions/checkout@v4
 
@@ -33,16 +28,18 @@ jobs:
           cache: npm
           cache-dependency-path: website/package-lock.json
 
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
       - name: Install dependencies
+        working-directory: website
         run: npm ci
 
       - name: Build static export for GitHub Pages
+        working-directory: website
         env:
           NEXT_PUBLIC_BASE_PATH: /mc-cli-launcher
         run: npm run build
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
