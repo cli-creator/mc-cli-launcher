@@ -171,7 +171,7 @@ export function LauncherPage() {
                   color: "var(--accent)",
                 }}
               >
-                <span>v0.2.0</span>
+                <span>v0.2.1</span>
                 <span className="text-zinc-500">•</span>
                 <span>Pure Rust CLI</span>
               </div>

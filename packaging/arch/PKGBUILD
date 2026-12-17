@@ -1,6 +1,6 @@
 # Maintainer: cli-creator <https://github.com/cli-creator/mc-cli-launcher>
 pkgname=mc-cli-launcher
-pkgver=0.2.0
+pkgver=0.2.1
 pkgrel=1
 pkgdesc="Minimalist terminal interactive Minecraft launcher written in pure Rust"
 arch=('x86_64')

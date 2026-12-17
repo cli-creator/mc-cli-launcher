@@ -16,6 +16,9 @@ use crate::ui;
 
 #[derive(Debug, Deserialize)]
 struct AdoptiumAsset {
+    #[serde(default)]
+    binary: Option<AdoptiumBinary>,
+    #[serde(default)]
     binaries: Vec<AdoptiumBinary>,
     release_name: Option<String>,
 }
@@ -314,7 +317,11 @@ async fn download_adoptium_java(
             && let Some(first) = assets.into_iter().next()
         {
             let release_name = first.release_name.unwrap_or_else(|| format!("Java {major}"));
-            if let Some(bin) = first.binaries.into_iter().find(|b| b.package.is_some())
+            let bin_opt = first
+                .binary
+                .filter(|b| b.package.is_some())
+                .or_else(|| first.binaries.into_iter().find(|b| b.package.is_some()));
+            if let Some(bin) = bin_opt
                 && let Some(pkg) = bin.package
             {
                 pkg_opt = Some((pkg, release_name));
@@ -478,4 +485,30 @@ fn extract_targz_archive(archive_path: &Path, target_dir: &Path) -> Result<(), S
         .unpack(target_dir)
         .map_err(|e| format!("Failed unpacking tar.gz: {e}"))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_adoptium_latest_singular_binary() {
+        let sample = r#"[{
+            "binary": {
+                "image_type": "jre",
+                "os": "windows",
+                "package": {
+                    "checksum": "e15ee1e54a5a3b38027a09cedfa87bc3348d7dd3ce50866dd3d9671d7fffc6c1",
+                    "link": "https://example.com/jre21.zip",
+                    "name": "OpenJDK21U-jre_x64_windows_hotspot.zip",
+                    "size": 45000000
+                }
+            },
+            "release_name": "jdk-21.0.13.1+2"
+        }]"#;
+        let parsed: Vec<AdoptiumAsset> = serde_json::from_str(sample).unwrap();
+        let pkg = parsed[0].binary.as_ref().unwrap().package.as_ref().unwrap();
+        assert_eq!(pkg.name, "OpenJDK21U-jre_x64_windows_hotspot.zip");
+        assert_eq!(parsed[0].release_name.as_deref(), Some("jdk-21.0.13.1+2"));
+    }
 }

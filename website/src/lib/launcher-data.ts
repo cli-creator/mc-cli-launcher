@@ -57,7 +57,7 @@ export const LINUX_APPIMAGE_URL =
 export const LINUX_DOWNLOAD_URL =
   "https://github.com/cli-creator/mc-cli-launcher/releases/latest/download/mc-cli-launcher-linux-x86_64";
 export const ARCH_PKG_URL =
-  "https://github.com/cli-creator/mc-cli-launcher/releases/latest/download/mc-cli-launcher-0.2.0-1-x86_64.pkg.tar.zst";
+  "https://github.com/cli-creator/mc-cli-launcher/releases/latest/download/mc-cli-launcher-0.2.1-1-x86_64.pkg.tar.zst";
 export const ARCH_PKGBUILD_URL =
   "https://github.com/cli-creator/mc-cli-launcher/blob/main/packaging/arch/PKGBUILD";
 
